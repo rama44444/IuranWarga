@@ -7,8 +7,9 @@ import com.mycompany.iuwar.view.WargaView;
 import javafx.scene.control.Alert.AlertType;
 
 /**
- * Controller: menerima aksi pengguna dari View, memeriksa isian,
- * meneruskannya ke Model, lalu memperbarui tampilan dengan hasilnya.
+ * Controller: menerima aksi pengguna dari View, meneruskannya ke Model,
+ * lalu memperbarui tampilan dengan hasilnya. Aturan validasi data berada
+ * di Model; Controller hanya menampilkan pesan kesalahannya.
  */
 public class WargaController {
 
@@ -71,15 +72,18 @@ public class WargaController {
             return;
         }
 
-        if (penghuni <= 0) {
-            view.tampilAlert(AlertType.WARNING, "Nilai Tidak Valid",
-                    "Jumlah Penghuni harus lebih dari 0!");
+        Warga warga;
+        try {
+            warga = model.tambahWarga(nama, noRumah, penghuni);
+        } catch (IllegalArgumentException ex) {
+            view.tampilAlert(AlertType.WARNING, "Data Tidak Valid", ex.getMessage());
             return;
         }
 
-        Warga warga = model.tambahWarga(nama, noRumah, penghuni);
         view.tampilAlert(AlertType.INFORMATION, "Berhasil",
-                "Data warga berhasil ditambahkan!\n\n" + nama + " (" + warga.getIdWarga() + ")\n"
+                "Data warga berhasil ditambahkan!\n\n" + warga.getNama()
+                + " (" + warga.getIdWarga() + ")\n"
+                + "No Rumah: " + warga.getNoRumah() + "\n"
                 + "Total iuran: " + FormatRupiah.format(model.hitungTotalIuran(warga)));
         view.kosongkanForm();
         perbaruiRingkasan();

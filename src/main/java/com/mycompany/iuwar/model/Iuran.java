@@ -1,3 +1,8 @@
+/**
+ * Kerangka umum sebuah jenis iuran. Cara menghitung total iuran
+ * ditentukan oleh masing-masing kelas turunan.
+ */
+
 package com.mycompany.iuwar.model;
 
 

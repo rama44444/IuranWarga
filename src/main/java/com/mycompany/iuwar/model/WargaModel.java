@@ -1,17 +1,27 @@
 package com.mycompany.iuwar.model;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 /**
- * Model utama aplikasi: menyimpan daftar warga, tarif iuran, dan semua
- * perhitungan iuran. Kelas ini tidak mengenal tampilan.
+ * Model utama aplikasi: menyimpan daftar warga, tarif iuran, aturan
+ * validasi data warga, dan semua perhitungan iuran. Kelas ini tidak
+ * mengenal tampilan.
  */
 public class WargaModel {
 
     private static final double TARIF_KEBERSIHAN_PER_ORANG = 3000;
     private static final double TARIF_KEAMANAN_PER_RUMAH = 25000;
     private static final String FORMAT_ID_WARGA = "W%03d";
+
+    private static final int PANJANG_NAMA_MIN = 2;
+    private static final int PANJANG_NAMA_MAKS = 50;
+    private static final int PENGHUNI_MIN = 1;
+    private static final int PENGHUNI_MAKS = 20;
+    private static final Pattern POLA_NAMA = Pattern.compile("\\p{L}[\\p{L} .']*");
+    private static final Pattern POLA_NO_RUMAH = Pattern.compile("[A-Z]-\\d{1,3}");
 
     private final ObservableList<Warga> daftarWarga = FXCollections.observableArrayList();
     private final IuranKebersihan kebersihan = new IuranKebersihan(TARIF_KEBERSIHAN_PER_ORANG);
@@ -26,18 +36,74 @@ public class WargaModel {
     }
 
     /**
-     * Menambahkan warga baru dan membuatkan ID otomatis (W001, W002, ...).
+     * Memvalidasi data lalu menambahkan warga baru dengan ID otomatis
+     * (W001, W002, ...). Nama dirapikan (spasi berlebih dibuang) dan nomor
+     * rumah diubah menjadi huruf kapital. Jika data tidak valid, tidak ada
+     * warga yang ditambahkan dan ID tidak terpakai.
      *
-     * @param nama           nama warga
-     * @param noRumah        nomor rumah warga
-     * @param jumlahPenghuni jumlah penghuni rumah
+     * @param nama           nama warga (2-50 karakter; huruf, spasi, titik, apostrof)
+     * @param noRumah        nomor rumah dengan format huruf-angka, contoh "A-12"
+     * @param jumlahPenghuni jumlah penghuni rumah (1-20)
      * @return objek Warga yang baru ditambahkan
+     * @throws IllegalArgumentException jika nama, nomor rumah, atau jumlah
+     *                                  penghuni tidak valid, atau nomor rumah sudah terdaftar
      */
     public Warga tambahWarga(String nama, String noRumah, int jumlahPenghuni) {
+        String namaBersih = validasiNama(nama);
+        String noRumahBersih = validasiNoRumah(noRumah);
+        validasiJumlahPenghuni(jumlahPenghuni);
+
         String id = String.format(FORMAT_ID_WARGA, counterId++);
-        Warga warga = new Warga(id, nama, noRumah, jumlahPenghuni);
+        Warga warga = new Warga(id, namaBersih, noRumahBersih, jumlahPenghuni);
         daftarWarga.add(warga);
         return warga;
+    }
+
+    private String validasiNama(String nama) {
+        if (nama == null || nama.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nama wajib diisi.");
+        }
+        String bersih = nama.trim().replaceAll("\\s+", " ");
+        if (bersih.length() < PANJANG_NAMA_MIN || bersih.length() > PANJANG_NAMA_MAKS) {
+            throw new IllegalArgumentException(String.format(
+                    "Nama harus terdiri dari %d-%d karakter.", PANJANG_NAMA_MIN, PANJANG_NAMA_MAKS));
+        }
+        if (!POLA_NAMA.matcher(bersih).matches()) {
+            throw new IllegalArgumentException(
+                    "Nama hanya boleh berisi huruf, spasi, titik, dan apostrof.");
+        }
+        return bersih;
+    }
+
+    private String validasiNoRumah(String noRumah) {
+        if (noRumah == null || noRumah.trim().isEmpty()) {
+            throw new IllegalArgumentException("No Rumah wajib diisi.");
+        }
+        String bersih = noRumah.trim().toUpperCase(Locale.ROOT);
+        if (!POLA_NO_RUMAH.matcher(bersih).matches()) {
+            throw new IllegalArgumentException(
+                    "Format No Rumah harus satu huruf, tanda '-', lalu 1-3 angka. Contoh: A-12");
+        }
+        if (sudahTerdaftar(bersih)) {
+            throw new IllegalArgumentException("No Rumah " + bersih + " sudah terdaftar.");
+        }
+        return bersih;
+    }
+
+    private void validasiJumlahPenghuni(int jumlahPenghuni) {
+        if (jumlahPenghuni < PENGHUNI_MIN || jumlahPenghuni > PENGHUNI_MAKS) {
+            throw new IllegalArgumentException(String.format(
+                    "Jumlah Penghuni harus antara %d dan %d.", PENGHUNI_MIN, PENGHUNI_MAKS));
+        }
+    }
+
+    private boolean sudahTerdaftar(String noRumah) {
+        for (Warga warga : daftarWarga) {
+            if (warga.getNoRumah().equals(noRumah)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
