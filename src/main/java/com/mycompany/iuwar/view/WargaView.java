@@ -24,7 +24,9 @@ import javafx.scene.layout.VBox;
  */
 public class WargaView {
 
-    private static final String JUDUL_APLIKASI = "IUWAR - Iuran Warga";
+    /** Nama aplikasi yang tampil di judul jendela dan judul halaman. */
+    public static final String JUDUL_APLIKASI = "IUWAR - Iuran Warga";
+
     private static final String STYLE_JUDUL = "-fx-font-size: 22px; -fx-font-weight: bold;";
     private static final String STYLE_RINGKASAN = "-fx-font-weight: bold;";
     private static final double JARAK_ANTAR_BAGIAN = 12;
@@ -189,7 +191,7 @@ public class WargaView {
         tfNama.requestFocus();
     }
 
-    /**
+        /**
      * Menampilkan jendela dialog dan menunggu pengguna menutupnya.
      *
      * @param tipe  jenis alert (INFORMATION, WARNING, ERROR)
