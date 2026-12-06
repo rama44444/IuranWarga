@@ -183,4 +183,56 @@ public class WargaModelTest {
         model.hapusWarga(lama);
         assertDoesNotThrow(() -> model.tambahWarga("Ani", "A-12", 3));
     }
+    
+    
+    // ---------- Pengaturan tarif ----------
+
+    @Test
+    void testTarifAwal() {
+        assertEquals(3000.0, model.getTarifKebersihan(), 0.001);
+        assertEquals(25000.0, model.getTarifKeamanan(), 0.001);
+    }
+
+    @Test
+    void testUbahTarifMengubahPerhitungan() {
+        Warga warga = model.tambahWarga("Budi", "A-1", 4);
+        model.ubahTarif(4000, 30000);
+        // (4 x 4.000) + 30.000 = 46.000
+        assertEquals(46000.0, model.hitungTotalIuran(warga), 0.001);
+        assertEquals(4000.0, model.getTarifKebersihan(), 0.001);
+        assertEquals(30000.0, model.getTarifKeamanan(), 0.001);
+    }
+
+    @Test
+    void testUbahTarifBerlakuUntukSemuaWarga() {
+        model.tambahWarga("Budi", "A-1", 4);
+        model.tambahWarga("Ani", "A-2", 1);
+        model.ubahTarif(2000, 10000);
+        // (4 x 2.000 + 10.000) + (1 x 2.000 + 10.000) = 18.000 + 12.000
+        assertEquals(30000.0, model.hitungTotalSemuaIuran(), 0.001);
+    }
+
+    @Test
+    void testTarifBatasDiterima() {
+        assertDoesNotThrow(() -> model.ubahTarif(0, 1_000_000));
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {-1, 1_000_001, Double.NaN})
+    void testTarifKebersihanDiLuarRentangMelemparException(double tarif) {
+        assertThrows(IllegalArgumentException.class, () -> model.ubahTarif(tarif, 25000));
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {-1, 1_000_001, Double.NaN})
+    void testTarifKeamananDiLuarRentangMelemparException(double tarif) {
+        assertThrows(IllegalArgumentException.class, () -> model.ubahTarif(3000, tarif));
+    }
+
+    @Test
+    void testUbahTarifGagalTidakMengubahTarifLama() {
+        assertThrows(IllegalArgumentException.class, () -> model.ubahTarif(5000, -1));
+        assertEquals(3000.0, model.getTarifKebersihan(), 0.001);
+        assertEquals(25000.0, model.getTarifKeamanan(), 0.001);
+    }
 }

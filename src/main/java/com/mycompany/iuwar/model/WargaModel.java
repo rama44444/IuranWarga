@@ -12,8 +12,10 @@ import javafx.collections.ObservableList;
  */
 public class WargaModel {
 
-    private static final double TARIF_KEBERSIHAN_PER_ORANG = 3000;
-    private static final double TARIF_KEAMANAN_PER_RUMAH = 25000;
+    private static final double TARIF_KEBERSIHAN_AWAL = 3000;
+    private static final double TARIF_KEAMANAN_AWAL = 25000;
+    private static final int TARIF_MIN = 0;
+    private static final int TARIF_MAKS = 1_000_000;
     private static final String FORMAT_ID_WARGA = "W%03d";
 
     private static final int PANJANG_NAMA_MIN = 2;
@@ -24,8 +26,8 @@ public class WargaModel {
     private static final Pattern POLA_NO_RUMAH = Pattern.compile("[A-Z]-\\d{1,3}");
 
     private final ObservableList<Warga> daftarWarga = FXCollections.observableArrayList();
-    private final IuranKebersihan kebersihan = new IuranKebersihan(TARIF_KEBERSIHAN_PER_ORANG);
-    private final IuranKeamanan keamanan = new IuranKeamanan(TARIF_KEAMANAN_PER_RUMAH);
+    private IuranKebersihan kebersihan = new IuranKebersihan(TARIF_KEBERSIHAN_AWAL);
+    private IuranKeamanan keamanan = new IuranKeamanan(TARIF_KEAMANAN_AWAL);
     private int counterId = 1;
 
     /**
@@ -148,6 +150,29 @@ public class WargaModel {
             total += hitungTotalIuran(warga);
         }
         return total;
+    }
+        /**
+     * Mengubah kedua tarif iuran. Tarif baru langsung dipakai untuk semua
+     * perhitungan, termasuk warga yang sudah terdaftar. Jika salah satu tarif
+     * tidak valid, tidak ada tarif yang berubah.
+     *
+     * @param tarifKebersihanBaru tarif kebersihan per orang (Rp0 - Rp1.000.000)
+     * @param tarifKeamananBaru   tarif keamanan per rumah (Rp0 - Rp1.000.000)
+     * @throws IllegalArgumentException jika salah satu tarif di luar rentang
+     */
+    public void ubahTarif(double tarifKebersihanBaru, double tarifKeamananBaru) {
+        validasiTarif(tarifKebersihanBaru, "Tarif kebersihan");
+        validasiTarif(tarifKeamananBaru, "Tarif keamanan");
+        kebersihan = new IuranKebersihan(tarifKebersihanBaru);
+        keamanan = new IuranKeamanan(tarifKeamananBaru);
+    }
+
+    private void validasiTarif(double tarif, String namaTarif) {
+        // Ditulis dengan tanda "!" agar nilai bukan-angka (NaN) juga ditolak.
+        if (!(tarif >= TARIF_MIN && tarif <= TARIF_MAKS)) {
+            throw new IllegalArgumentException(String.format(Locale.forLanguageTag("id-ID"),
+                    "%s harus antara Rp%,d dan Rp%,d.", namaTarif, TARIF_MIN, TARIF_MAKS));
+        }
     }
 
     /**
