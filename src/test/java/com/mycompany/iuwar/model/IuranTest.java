@@ -1,8 +1,5 @@
 package com.mycompany.iuwar.model;
 
-import com.mycompany.iuwar.model.Iuran;
-import com.mycompany.iuwar.model.IuranKeamanan;
-import com.mycompany.iuwar.model.IuranKebersihan;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,5 @@
 package com.mycompany.iuwar.model;
 
-import com.mycompany.iuwar.model.Warga;
-import com.mycompany.iuwar.model.WargaModel;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.BeforeEach;
