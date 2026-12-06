@@ -33,6 +33,7 @@ public class WargaView {
     private static final double JARAK_FORM = 10;
     private static final double PADDING_ROOT = 20;
     private static final double TINGGI_TABEL = 260;
+    private static final double LEBAR_KOLOM_TARIF = 90;
 
     private final VBox root;
     private final TextField tfNama = new TextField();
@@ -41,6 +42,9 @@ public class WargaView {
     private final Button btnTambah = new Button("Tambah Warga");
     private final Button btnHapus = new Button("Hapus Terpilih");
     private final Button btnReset = new Button("Reset Form");
+    private final TextField tfTarifKebersihan = new TextField();
+    private final TextField tfTarifKeamanan = new TextField();
+    private final Button btnSimpanTarif = new Button("Simpan Tarif");
     private final TableView<Warga> tabel = new TableView<>();
     private final Label lblTarif = new Label();
     private final Label lblRingkasan = new Label();
@@ -57,9 +61,21 @@ public class WargaView {
         lblRingkasan.setStyle(STYLE_RINGKASAN);
 
         root = new VBox(JARAK_ANTAR_BAGIAN,
-                judul, lblTarif, buatForm(), buatBarisTombol(), tabel, lblRingkasan);
+                judul, lblTarif, buatPengaturanTarif(), buatForm(), buatBarisTombol(), tabel, lblRingkasan);
         root.setPadding(new Insets(PADDING_ROOT));
         root.setAlignment(Pos.TOP_LEFT);
+    }
+
+    private HBox buatPengaturanTarif() {
+        tfTarifKebersihan.setPrefWidth(LEBAR_KOLOM_TARIF);
+        tfTarifKeamanan.setPrefWidth(LEBAR_KOLOM_TARIF);
+
+        HBox baris = new HBox(JARAK_FORM,
+                new Label("Tarif Kebersihan (Rp/orang)"), tfTarifKebersihan,
+                new Label("Tarif Keamanan (Rp/rumah)"), tfTarifKeamanan,
+                btnSimpanTarif);
+        baris.setAlignment(Pos.CENTER_LEFT);
+        return baris;
     }
 
     private GridPane buatForm() {
@@ -125,6 +141,27 @@ public class WargaView {
     }
 
     /**
+     * @return isi kolom tarif kebersihan tanpa spasi di awal dan akhir
+     */
+    public String getTarifKebersihanText() {
+        return tfTarifKebersihan.getText().trim();
+    }
+
+    /**
+     * @return isi kolom tarif keamanan tanpa spasi di awal dan akhir
+     */
+    public String getTarifKeamananText() {
+        return tfTarifKeamanan.getText().trim();
+    }
+
+    /**
+     * @return tombol Simpan Tarif (aksinya dipasang Controller)
+     */
+    public Button getBtnSimpanTarif() {
+        return btnSimpanTarif;
+    }
+
+    /**
      * @return tombol Tambah Warga (aksinya dipasang Controller)
      */
     public Button getBtnTambah() {
@@ -162,6 +199,24 @@ public class WargaView {
     }
 
     /**
+     * Mengisi kolom pengaturan tarif dengan tarif yang sedang berlaku.
+     *
+     * @param tarifKebersihan teks tarif kebersihan
+     * @param tarifKeamanan   teks tarif keamanan
+     */
+    public void setIsianTarif(String tarifKebersihan, String tarifKeamanan) {
+        tfTarifKebersihan.setText(tarifKebersihan);
+        tfTarifKeamanan.setText(tarifKeamanan);
+    }
+
+    /**
+     * Menggambar ulang isi tabel agar angka iuran mengikuti tarif terbaru.
+     */
+    public void segarkanTabel() {
+        tabel.refresh();
+    }
+
+    /**
      * @param teks ringkasan jumlah warga dan total iuran di bawah tabel
      */
     public void setRingkasan(String teks) {
@@ -191,7 +246,7 @@ public class WargaView {
         tfNama.requestFocus();
     }
 
-        /**
+    /**
      * Menampilkan jendela dialog dan menunggu pengguna menutupnya.
      *
      * @param tipe  jenis alert (INFORMATION, WARNING, ERROR)

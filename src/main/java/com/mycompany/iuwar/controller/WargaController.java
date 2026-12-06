@@ -1,9 +1,11 @@
 package com.mycompany.iuwar.controller;
 
+import com.mycompany.iuwar.model.PenyimpananTarif;
 import com.mycompany.iuwar.model.Warga;
 import com.mycompany.iuwar.model.WargaModel;
 import com.mycompany.iuwar.view.FormatRupiah;
 import com.mycompany.iuwar.view.WargaView;
+import java.io.IOException;
 import javafx.scene.control.Alert.AlertType;
 
 /**
@@ -15,17 +17,21 @@ public class WargaController {
 
     private final WargaModel model;
     private final WargaView view;
+    private final PenyimpananTarif penyimpanan;
 
     /**
-     * Menghubungkan Model dan View, merakit kolom tabel, memasang aksi
-     * tombol, dan menampilkan data awal.
+     * Menghubungkan Model dan View, memuat tarif tersimpan, merakit kolom
+     * tabel, memasang aksi tombol, dan menampilkan data awal.
      *
-     * @param model model data warga dan iuran
-     * @param view  tampilan aplikasi
+     * @param model       model data warga dan iuran
+     * @param view        tampilan aplikasi
+     * @param penyimpanan penyimpanan tarif ke file
      */
-    public WargaController(WargaModel model, WargaView view) {
+    public WargaController(WargaModel model, WargaView view, PenyimpananTarif penyimpanan) {
         this.model = model;
         this.view = view;
+        this.penyimpanan = penyimpanan;
+        muatTarifTersimpan();
         siapkanTampilan();
         pasangEvent();
         perbaruiRingkasan();
@@ -33,9 +39,7 @@ public class WargaController {
 
     private void siapkanTampilan() {
         view.setDataTabel(model.getDaftarWarga());
-        view.setInfoTarif("Tarif: Kebersihan " + FormatRupiah.format(model.getTarifKebersihan())
-                + " / orang  |  Keamanan " + FormatRupiah.format(model.getTarifKeamanan())
-                + " / rumah");
+        tampilkanTarif();
 
         view.tambahKolom("ID", Warga::getIdWarga);
         view.tambahKolom("Nama", Warga::getNama);
@@ -50,6 +54,73 @@ public class WargaController {
         view.getBtnTambah().setOnAction(e -> tambahWarga());
         view.getBtnHapus().setOnAction(e -> hapusWarga());
         view.getBtnReset().setOnAction(e -> view.kosongkanForm());
+        view.getBtnSimpanTarif().setOnAction(e -> simpanTarif());
+    }
+    
+        private void muatTarifTersimpan() {
+        double[] tarif = penyimpanan.muat();
+        if (tarif == null) {
+            return; // belum ada file tarif: pakai tarif awal
+        }
+        try {
+            model.ubahTarif(tarif[0], tarif[1]);
+        } catch (IllegalArgumentException ex) {
+            view.tampilAlert(AlertType.WARNING, "Tarif Tersimpan Tidak Valid",
+                    ex.getMessage() + "\nAplikasi memakai tarif awal.");
+        }
+    }
+
+    private void tampilkanTarif() {
+        view.setInfoTarif("Tarif: Kebersihan " + FormatRupiah.format(model.getTarifKebersihan())
+                + " / orang  |  Keamanan " + FormatRupiah.format(model.getTarifKeamanan())
+                + " / rumah");
+        view.setIsianTarif(String.valueOf((long) model.getTarifKebersihan()),
+                String.valueOf((long) model.getTarifKeamanan()));
+    }
+
+    private void simpanTarif() {
+        String kebersihanText = view.getTarifKebersihanText();
+        String keamananText = view.getTarifKeamananText();
+
+        if (kebersihanText.isEmpty() || keamananText.isEmpty()) {
+            view.tampilAlert(AlertType.WARNING, "Data Belum Lengkap",
+                    "Kedua kolom tarif wajib diisi!");
+            return;
+        }
+
+        int tarifKebersihan;
+        int tarifKeamanan;
+        try {
+            tarifKebersihan = Integer.parseInt(kebersihanText);
+            tarifKeamanan = Integer.parseInt(keamananText);
+        } catch (NumberFormatException ex) {
+            view.tampilAlert(AlertType.ERROR, "Format Salah",
+                    "Tarif harus berupa angka bulat tanpa titik atau huruf, contoh: 3000");
+            return;
+        }
+
+        try {
+            model.ubahTarif(tarifKebersihan, tarifKeamanan);
+        } catch (IllegalArgumentException ex) {
+            view.tampilAlert(AlertType.WARNING, "Tarif Tidak Valid", ex.getMessage());
+            return;
+        }
+
+        tampilkanTarif();
+        view.segarkanTabel();
+        perbaruiRingkasan();
+        simpanTarifKeFile();
+    }
+
+    private void simpanTarifKeFile() {
+        try {
+            penyimpanan.simpan(model.getTarifKebersihan(), model.getTarifKeamanan());
+            view.tampilAlert(AlertType.INFORMATION, "Berhasil",
+                    "Tarif berhasil diperbarui dan disimpan.");
+        } catch (IOException ex) {
+            view.tampilAlert(AlertType.ERROR, "Gagal Menyimpan",
+                    "Tarif sudah berlaku, tetapi gagal disimpan ke file:\n" + ex.getMessage());
+        }
     }
 
     private void tambahWarga() {

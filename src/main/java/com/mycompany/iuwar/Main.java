@@ -1,6 +1,7 @@
 package com.mycompany.iuwar;
 
 import com.mycompany.iuwar.controller.WargaController;
+import com.mycompany.iuwar.model.PenyimpananTarif;
 import com.mycompany.iuwar.model.WargaModel;
 import com.mycompany.iuwar.view.WargaView;
 import javafx.application.Application;
@@ -13,9 +14,9 @@ import javafx.stage.Stage;
  */
 public class Main extends Application {
 
-    private static final double LEBAR_JENDELA = 760;
-    private static final double TINGGI_JENDELA = 620;
-
+    private static final double LEBAR_JENDELA = 800;
+    private static final double TINGGI_JENDELA = 660;
+    private static final String NAMA_FILE_TARIF = "tarif.txt";
     /**
      * Membuat Model, View, dan Controller, lalu menampilkan jendela utama.
      *
@@ -25,7 +26,7 @@ public class Main extends Application {
     public void start(Stage stage) {
         WargaModel model = new WargaModel();
         WargaView view = new WargaView();
-        new WargaController(model, view);
+        new WargaController(model, view, new PenyimpananTarif(NAMA_FILE_TARIF));
 
         stage.setTitle(WargaView.JUDUL_APLIKASI);
         stage.setScene(new Scene(view.getRoot(), LEBAR_JENDELA, TINGGI_JENDELA));
