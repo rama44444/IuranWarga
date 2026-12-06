@@ -1,6 +1,7 @@
 package com.mycompany.iuwar.controller;
 
 import com.mycompany.iuwar.model.PenyimpananTarif;
+import com.mycompany.iuwar.model.PenyimpananWarga;
 import com.mycompany.iuwar.model.Warga;
 import com.mycompany.iuwar.model.WargaModel;
 import com.mycompany.iuwar.view.FormatRupiah;
@@ -18,20 +19,25 @@ public class WargaController {
     private final WargaModel model;
     private final WargaView view;
     private final PenyimpananTarif penyimpanan;
+    private final PenyimpananWarga penyimpananWarga;
 
     /**
-     * Menghubungkan Model dan View, memuat tarif tersimpan, merakit kolom
+     * Menghubungkan Model dan View, memuat data tersimpan, merakit kolom
      * tabel, memasang aksi tombol, dan menampilkan data awal.
      *
-     * @param model       model data warga dan iuran
-     * @param view        tampilan aplikasi
-     * @param penyimpanan penyimpanan tarif ke file
+     * @param model            model data warga dan iuran
+     * @param view             tampilan aplikasi
+     * @param penyimpanan      penyimpanan tarif ke file
+     * @param penyimpananWarga penyimpanan daftar warga ke file
      */
-    public WargaController(WargaModel model, WargaView view, PenyimpananTarif penyimpanan) {
+    public WargaController(WargaModel model, WargaView view,
+            PenyimpananTarif penyimpanan, PenyimpananWarga penyimpananWarga) {
         this.model = model;
         this.view = view;
         this.penyimpanan = penyimpanan;
+        this.penyimpananWarga = penyimpananWarga;
         muatTarifTersimpan();
+        model.pulihkanDaftarWarga(penyimpananWarga.muat());
         siapkanTampilan();
         pasangEvent();
         perbaruiRingkasan();
@@ -56,8 +62,8 @@ public class WargaController {
         view.getBtnReset().setOnAction(e -> view.kosongkanForm());
         view.getBtnSimpanTarif().setOnAction(e -> simpanTarif());
     }
-    
-        private void muatTarifTersimpan() {
+
+    private void muatTarifTersimpan() {
         double[] tarif = penyimpanan.muat();
         if (tarif == null) {
             return; // belum ada file tarif: pakai tarif awal
@@ -123,6 +129,16 @@ public class WargaController {
         }
     }
 
+    private void simpanWargaKeFile() {
+        try {
+            penyimpananWarga.simpan(model.getDaftarWarga());
+        } catch (IOException ex) {
+            view.tampilAlert(AlertType.ERROR, "Gagal Menyimpan",
+                    "Perubahan sudah berlaku, tetapi data warga gagal disimpan ke file:\n"
+                    + ex.getMessage());
+        }
+    }
+
     private void tambahWarga() {
         String nama = view.getNama();
         String noRumah = view.getNoRumah();
@@ -151,6 +167,7 @@ public class WargaController {
             return;
         }
 
+        simpanWargaKeFile();
         view.tampilAlert(AlertType.INFORMATION, "Berhasil",
                 "Data warga berhasil ditambahkan!\n\n" + warga.getNama()
                 + " (" + warga.getIdWarga() + ")\n"
@@ -168,6 +185,7 @@ public class WargaController {
             return;
         }
         model.hapusWarga(terpilih);
+        simpanWargaKeFile();
         perbaruiRingkasan();
     }
 

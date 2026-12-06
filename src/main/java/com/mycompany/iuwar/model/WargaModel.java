@@ -1,5 +1,6 @@
 package com.mycompany.iuwar.model;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import javafx.collections.FXCollections;
@@ -17,6 +18,7 @@ public class WargaModel {
     private static final int TARIF_MIN = 0;
     private static final int TARIF_MAKS = 1_000_000;
     private static final String FORMAT_ID_WARGA = "W%03d";
+    private static final int MAKS_DIGIT_ID = 9;
 
     private static final int PANJANG_NAMA_MIN = 2;
     private static final int PANJANG_NAMA_MAKS = 50;
@@ -118,6 +120,29 @@ public class WargaModel {
     }
 
     /**
+     * Mengganti isi daftar warga dengan data yang dimuat dari penyimpanan,
+     * lalu menyesuaikan penomoran ID agar warga baru melanjutkan nomor
+     * terakhir (tidak menimpa ID yang sudah ada).
+     *
+     * @param data daftar warga hasil pemuatan
+     */
+    public void pulihkanDaftarWarga(List<Warga> data) {
+        daftarWarga.setAll(data);
+        counterId = hitungIdBerikutnya(data);
+    }
+
+    private int hitungIdBerikutnya(List<Warga> data) {
+        int terbesar = 0;
+        for (Warga warga : data) {
+            String angka = warga.getIdWarga().replaceAll("\\D", "");
+            if (!angka.isEmpty() && angka.length() <= MAKS_DIGIT_ID) {
+                terbesar = Math.max(terbesar, Integer.parseInt(angka));
+            }
+        }
+        return terbesar + 1;
+    }
+
+    /**
      * @param warga warga yang dihitung
      * @return iuran kebersihan warga tersebut
      */
@@ -151,7 +176,8 @@ public class WargaModel {
         }
         return total;
     }
-        /**
+
+    /**
      * Mengubah kedua tarif iuran. Tarif baru langsung dipakai untuk semua
      * perhitungan, termasuk warga yang sudah terdaftar. Jika salah satu tarif
      * tidak valid, tidak ada tarif yang berubah.

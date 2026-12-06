@@ -10,11 +10,15 @@ Pemrograman Berorientasi Objek, S1 Sistem Informasi, Universitas Lampung.
 - Perhitungan otomatis iuran kebersihan, iuran keamanan, dan total per warga.
 - Ringkasan jumlah warga dan total seluruh iuran.
 - Validasi input dengan pesan kesalahan yang jelas (Alert).
-- ID warga otomatis (W001, W002, dst).
+- ID warga otomatis (W001, W002, dst) yang tetap berlanjut setelah aplikasi dibuka ulang.
 - **Pengaturan tarif dari GUI**: tarif kebersihan dan keamanan dapat diubah,
   langsung berlaku untuk semua warga.
-- **Penyimpanan tarif ke file** (`tarif.txt`): tarif yang sudah diatur tetap
-  tersimpan saat aplikasi ditutup dan dimuat kembali saat dibuka.
+- **Penyimpanan data ke file (File I/O)**:
+  - `tarif.txt` menyimpan tarif yang sudah diatur.
+  - `warga.txt` menyimpan daftar warga; file diperbarui setiap kali warga
+    ditambah atau dihapus.
+  - Keduanya dimuat otomatis saat aplikasi dibuka, sehingga data tidak hilang
+    ketika aplikasi ditutup.
 
 ## Aturan Perhitungan
 
@@ -34,6 +38,30 @@ Contoh (tarif awal): 4 penghuni = (4 x 3.000) + 25.000 = **Rp37.000**.
 | Jumlah Penghuni | bilangan bulat 1-20 |
 | Tarif | bilangan bulat Rp0 - Rp1.000.000 |
 
+Semua aturan validasi berada di lapisan Model sehingga dapat diuji dengan unit test.
+
+## Format File Penyimpanan
+
+File dibuat otomatis di folder tempat aplikasi dijalankan (folder project).
+
+`tarif.txt` berisi dua baris: tarif kebersihan lalu tarif keamanan.
+
+```
+3000
+25000
+```
+
+`warga.txt` berisi satu warga per baris dengan format `id;nama;noRumah;jumlahPenghuni`.
+
+```
+W001;Budi Santoso;A-12;4
+W002;Siti Aminah;B-3;2
+```
+
+Jika file belum ada, aplikasi memakai tarif awal dan daftar warga kosong. Baris
+yang rusak pada `warga.txt` dilewati tanpa membuat aplikasi berhenti. Kedua file
+tidak ikut di-commit (lihat `.gitignore`) karena berisi data lokal.
+
 ## Arsitektur MVC
 
 ```
@@ -45,7 +73,8 @@ com.mycompany.iuwar
 │   ├── IuranKebersihan.java     # turunan Iuran (per orang)
 │   ├── IuranKeamanan.java       # turunan Iuran (tetap per rumah)
 │   ├── WargaModel.java          # daftar warga, validasi, perhitungan, ubah tarif
-│   └── PenyimpananTarif.java    # simpan/muat tarif ke file teks
+│   ├── PenyimpananTarif.java    # simpan/muat tarif ke file teks
+│   └── PenyimpananWarga.java    # simpan/muat daftar warga ke file teks
 ├── view/                        # tampilan JavaFX tanpa logika bisnis
 │   ├── WargaView.java           # form, tombol, tabel, dialog
 │   └── FormatRupiah.java        # pemformat angka ke rupiah
@@ -53,13 +82,15 @@ com.mycompany.iuwar
     └── WargaController.java     # menangani event, menghubungkan Model dan View
 ```
 
-- **Model**: menyimpan data dan semua aturan (validasi dan hitung). Tidak mengenal tampilan.
+- **Model**: menyimpan data dan semua aturan (validasi dan hitung), serta
+  membaca/menulis file penyimpanan. Tidak mengenal tampilan.
 - **View**: hanya menampilkan komponen dan mengambil isian pengguna.
-- **Controller**: menerima aksi tombol, memanggil Model, menampilkan hasil atau pesan error.
+- **Controller**: menerima aksi tombol, memanggil Model, menampilkan hasil atau
+  pesan error, dan memicu penyimpanan ke file.
 
-Konsep OOP yang dipakai: encapsulation, inheritance, polymorphism (`Iuran` abstract),
-abstraction, exception handling (try-catch, try-with-resources), collection
-(`ObservableList`), dan File I/O.
+Konsep OOP yang dipakai: encapsulation, inheritance, polymorphism (`Iuran` abstract
+dengan dua turunan), abstraction, exception handling (try-catch, try-with-resources),
+collection (`ObservableList`, `List`), dan File I/O.
 
 ## Prasyarat
 
@@ -76,7 +107,6 @@ mvn clean javafx:run
 ```
 
 Atau lewat NetBeans: buka project, klik kanan **IuWar**, pilih **Run**.
-File `tarif.txt` dibuat otomatis di folder project saat tarif pertama kali disimpan.
 
 ## Cara Menjalankan Pengujian
 
@@ -85,10 +115,19 @@ mvn test
 ```
 
 Atau di NetBeans: klik kanan project lalu pilih **Test** (Alt+F6).
+
 Pengujian memakai **JUnit 5** dan mencakup skenario normal, kasus batas, dan exception:
-`WargaModelTest` (perhitungan, ID, validasi, ubah tarif), `IuranTest` (polymorphism
-kelas iuran), dan `PenyimpananTarifTest` (simpan/muat file, file rusak, folder tidak ada).
-Semua test berstatus **Passed**.
+
+| Berkas test | Yang diuji |
+|---|---|
+| `WargaModelTest` | perhitungan iuran, ID otomatis, validasi nama/no rumah/penghuni, ubah tarif |
+| `WargaModelPemulihanTest` | pemulihan daftar warga dan kelanjutan penomoran ID |
+| `IuranTest` | polymorphism kelas iuran |
+| `PenyimpananTarifTest` | simpan/muat tarif, file rusak, file tidak ada |
+| `PenyimpananWargaTest` | simpan/muat warga, baris rusak, folder tidak ada |
+
+Semua test berstatus **Passed**. Test file memakai folder sementara (`@TempDir`)
+sehingga tidak mengotori project.
 
 ## Debugging dan Code Review
 
@@ -98,13 +137,19 @@ Semua test berstatus **Passed**.
 - **Bug yang ditemukan dan diperbaiki**:
   1. Setter `setNama()` dan `setNoRumah()` pada `Warga` tidak memiliki parameter sehingga
      tidak mengubah data (diperbaiki dengan menambah parameter).
-  2. Pengecekan data hanya ada di Controller dan tidak lengkap; dipindah ke Model agar bisa diuji.
+  2. Pengecekan data hanya ada di Controller dan tidak lengkap; dipindah ke Model agar
+     bisa diuji.
+  3. Data warga hilang setiap aplikasi ditutup; diperbaiki dengan menambah
+     `PenyimpananWarga` dan pemulihan penomoran ID.
 - **Code review internal (code smell yang diperbaiki)**:
   God Class (`Main` menampung semua logika) dipecah menjadi MVC; magic number diganti
   konstanta bernama; duplikasi pemanggilan hitung iuran dipusatkan di `WargaModel`;
   dead code dan file FXML sisa template dihapus; `Iuran` dijadikan abstract.
 
+## Dokumentasi Kode
+
+Seluruh kelas dan method public dilengkapi Javadoc (`@param`, `@return`, `@throws`).
+
 ## Pengembang
 
-RAMADIAN PASESA
-2517052034
+Ramadian - 2517052034
